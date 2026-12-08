@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>TRUSTNNGR</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Une colonne mobile : bilan de la semaine, saisie, historique */
+:root{--bg:#eef3fb;--card:#fff;--fg:#0e1b33;--mute:#52627f;--line:#cfdaee;--accent:#1456c8;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1220;--card:#131d31;--fg:#e8eefb;--mute:#9dadcb;--line:#27375a;--accent:#6ea8ff;--on:#071a3a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1220;--card:#131d31;--fg:#e8eefb;--mute:#9dadcb;--line:#27375a;--accent:#6ea8ff;--on:#071a3a;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:480px;margin:auto;display:grid;gap:18px}
+h1{margin:0;font-size:28px}h2{margin:0;font-size:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;min-width:0}
+.big{font-size:44px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+.mute{color:var(--mute);font-size:14px}
+.bars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:110px;text-align:center;font-size:12px;color:var(--mute)}
+.bars div{display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
+.bars i{display:block;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px}
+label{display:grid;gap:4px;font-size:14px;min-width:0}
+input,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:11px;width:100%;min-width:0}
+button{cursor:pointer}
+.go{background:var(--accent);color:var(--on);border:0;font-weight:700}
+button:disabled{opacity:.5}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+li span{min-width:0;overflow-wrap:anywhere}li button{width:auto;font-size:13px;padding:6px 10px}
+</style>
+</head>
+<body>
+<main>
+<h1 style="line-height:0">
+  <svg viewBox="0 0 320 210" role="img" aria-label="TRUSTNNGR" style="width:100%;height:auto;border-radius:18px;overflow:hidden">
+    <rect width="320" height="210" fill="#0a1a3f"/>
+    <circle cx="160" cy="76" r="52" fill="none" stroke="#3d8bff" stroke-width="3"/>
+    <circle cx="160" cy="76" r="44" fill="#1456c8"/>
+    <text x="160" y="95" font-family="system-ui,sans-serif" text-anchor="middle" font-size="54" font-weight="900" font-style="italic" fill="#fff">TN</text>
+    <text x="160" y="165" font-family="system-ui,sans-serif" text-anchor="middle" textLength="248" lengthAdjust="spacing" font-size="30" font-weight="800" fill="#fff">TRUSTNNGR</text>
+    <path d="M40 188H108M212 188H280" stroke="#3d8bff" stroke-width="2"/>
+    <text x="160" y="192" font-family="system-ui,sans-serif" text-anchor="middle" textLength="82" lengthAdjust="spacing" font-size="12" font-weight="600" fill="#9cc2ff">SPORT</text>
+  </svg>
+</h1>
+<section class="card" aria-label="Ton coach">
+  <div style="display:flex;gap:12px;align-items:center">
+    <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true" style="flex:none"><circle cx="36" cy="38" r="28" fill="#a86b45"/><path d="M9 31Q12 8 36 8T63 31Z" fill="var(--accent)"/><circle cx="26" cy="40" r="3.5" fill="#1c1410"/><circle cx="46" cy="40" r="3.5" fill="#1c1410"/><path d="M24 50Q36 62 48 50" fill="none" stroke="#1c1410" stroke-width="3" stroke-linecap="round"/></svg>
+    <div style="min-width:0"><strong>Coach Sami</strong><div id="hello">Salut !</div></div>
+  </div>
+  <label>Mon objectif<select id="goal" style="font:inherit;padding:11px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);width:100%"><option value="forme">Rester en forme</option><option value="poids">Perdre du poids</option><option value="muscle">Gagner du muscle</option><option value="endurance">Avoir plus d’endurance</option></select></label>
+  <div id="todo"></div>
+  <button type="button" id="other">Propose autre chose</button>
+  <div class="mute">Vas-y à ton rythme. Arrête-toi en cas de douleur, de vertige ou de malaise.</div>
+</section>
+<section class="card">
+  <h2>7 derniers jours</h2>
+  <div><span class="big" id="total">0</span> minutes</div>
+  <div class="mute" id="count">Aucune séance</div>
+  <div class="bars" id="bars"></div>
+  <label>Mon objectif par semaine (minutes)<input id="week" type="number" inputmode="numeric" min="10" max="2000" value="90"></label>
+  <progress id="prog" style="width:100%;accent-color:var(--accent)" value="0" max="90"></progress>
+  <div class="mute" id="left"></div>
+</section>
+<section class="card">
+  <h2>Chronomètre</h2>
+  <div class="big" id="clock">00:00</div>
+  <div class="mute" id="cheer" role="status">Sami : appuie sur Démarrer quand tu es prêt.</div>
+  <button type="button" class="go" id="start">Démarrer</button>
+  <button type="button" id="finish">Terminer et noter la durée</button>
+</section>
+<form class="card" id="f">
+  <h2>Nouvelle séance</h2>
+  <label>Sport<input id="sport" required maxlength="40" placeholder="Football, course, musculation…"></label>
+  <label>Durée (minutes)<input id="min" type="number" inputmode="numeric" required min="1" max="1000"></label>
+  <label>Distance en km (facultatif)<input id="km" type="number" inputmode="decimal" min="0" max="1000" step="0.1"></label>
+  <label>Date<input id="date" type="date" required></label>
+  <button class="go" id="save" disabled>Enregistrer la séance</button>
+  <div class="mute" id="msg" role="status">Chargement…</div>
+</form>
+<section class="card"><h2>Historique</h2><ul id="list"></ul></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+let items=[],col=null;
+$('date').value=iso(new Date());
+const plans=[
+  ['Marche et course','5 min de marche, puis 6 fois : 1 min de course lente et 2 min de marche.'],
+  ['Tout le corps','5 min d’échauffement, puis 2 tours : 10 squats, 8 pompes (sur les genoux si besoin), 20 s de gainage. 1 min de repos entre les tours.'],
+  ['Jambes','5 min d’échauffement, puis 2 tours : 10 squats, 8 fentes par jambe, 15 montées sur la pointe des pieds.'],
+  ['Souplesse','10 min d’étirements doux : jambes, dos, épaules. Respire calmement.']];
+const goals={
+  forme:plans,
+  poids:[['Marche active','30 min de marche rapide, en pouvant encore parler.'],plans[0],plans[1]],
+  muscle:[plans[1],plans[2],['Haut du corps','5 min d’échauffement, puis 3 tours : 8 pompes (sur les genoux si besoin), 8 dips sur une chaise stable, 20 s de gainage. 1 min de repos.']],
+  endurance:[plans[0],['Course tranquille','5 min de marche, 15 min de course lente (marche si besoin), 5 min de marche.'],['Intervalles','5 min d’échauffement, puis 8 fois : 30 s rapide et 90 s lent. 5 min de retour au calme.']]};
+try{const g=localStorage.getItem('objectif');if(goals[g])$('goal').value=g}catch(e){}
+$('goal').onchange=()=>{pick=0;try{localStorage.setItem('objectif',$('goal').value)}catch(e){}coach()};
+let pick=new Date().getDay()%3;
+function coach(){
+  const list=goals[$('goal').value];
+  const done=items.some(x=>x.date===iso(new Date()));
+  $('hello').textContent=done?'Bravo, séance faite aujourd’hui ! Repose-toi et bois de l’eau.':'Salut ! Voici ce que je te propose aujourd’hui.';
+  const h=document.createElement('strong');h.textContent=list[pick%list.length][0];
+  const p=document.createElement('div');p.textContent=list[pick%list.length][1];
+  $('todo').replaceChildren(h,p);
+  $('todo').hidden=$('other').hidden=done;
+}
+$('other').onclick=()=>{pick++;coach()};
+function render(){
+  coach();
+  const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);
+    const k=iso(d),s=items.filter(x=>x.date===k);
+    return{l:'DLMMJVS'[d.getDay()],m:s.reduce((a,x)=>a+x.min,0),n:s.length}});
+  const total=days.reduce((a,d)=>a+d.m,0),n=days.reduce((a,d)=>a+d.n,0),max=Math.max(1,...days.map(d=>d.m));
+  $('total').textContent=total;
+  const aim=Number($('week').value)||90;
+  $('prog').max=aim;$('prog').value=total;
+  $('left').textContent=total>=aim?'Objectif atteint, bravo !':'Encore '+(aim-total)+' minutes pour atteindre ton objectif.';
+  $('count').textContent=n?n+(n>1?' séances':' séance'):'Aucune séance';
+  $('bars').replaceChildren(...days.map(d=>{const e=document.createElement('div'),b=document.createElement('i');
+    b.style.height=d.m/max*75+'px';e.append(d.m||'',b,d.l);return e}));
+  const sorted=[...items].sort((a,b)=>b.date.localeCompare(a.date));
+  $('list').replaceChildren(...sorted.map(x=>{const li=document.createElement('li'),t=document.createElement('span'),b=document.createElement('button');
+    t.textContent=x.sport+' · '+x.min+' min · '+(x.km?x.km+' km · ':'')+x.date.split('-').reverse().join('/');
+    b.textContent='Supprimer';
+    b.onclick=async()=>{if(b.textContent!=='Confirmer'){b.textContent='Confirmer';return}
+      try{if(col)await col.doc(x.id).delete();else{items=items.filter(y=>y.id!==x.id);local();render()}}
+      catch(e){$('msg').textContent='Suppression impossible. Réessaie.'}};
+    li.append(t,b);return li}));
+  if(!sorted.length){const li=document.createElement('li');li.textContent='Ta première séance apparaîtra ici.';$('list').append(li)}
+}
+try{$('week').value=localStorage.getItem('semaine')||90}catch(e){}
+$('week').onchange=()=>{try{localStorage.setItem('semaine',$('week').value)}catch(e){}render()};
+let spent=0,since=null;
+const elapsed=()=>spent+(since?Date.now()-since:0);
+function tick(){const s=Math.floor(elapsed()/1000);
+  $('clock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  if(since)$('cheer').textContent='Sami : '+['c’est parti !','garde ton rythme.','respire bien.','tu t’en sors très bien.','pense à boire.'][Math.floor(s/60)%5]}
+setInterval(tick,500);
+$('start').onclick=()=>{
+  if(since){spent=elapsed();since=null;$('start').textContent='Reprendre';$('cheer').textContent='Sami : petite pause.'}
+  else{since=Date.now();$('start').textContent='Pause'}
+  tick()};
+$('finish').onclick=()=>{
+  if(!elapsed())return;
+  $('min').value=Math.max(1,Math.round(elapsed()/60000));$('date').value=iso(new Date());
+  spent=0;since=null;tick();$('start').textContent='Démarrer';
+  $('cheer').textContent='Sami : bravo ! Indique le sport plus bas puis enregistre.';
+  $('sport').focus()};
+function local(){try{localStorage.setItem('seances',JSON.stringify(items))}catch(e){$('msg').textContent='Ce navigateur ne garde pas les données.'}}
+function ready(m){$('save').disabled=false;$('msg').textContent=m}
+$('f').onsubmit=async e=>{e.preventDefault();
+  const x={sport:$('sport').value.trim(),min:Number($('min').value),date:$('date').value};
+  if($('km').value)x.km=Number($('km').value);
+  if(!x.sport)return;
+  const id=Date.now().toString(36);
+  $('save').disabled=true;
+  try{
+    if(col)await col.doc(id).set(x);else{items.push({id,...x});local();render()}
+    $('min').value='';$('km').value='';$('msg').textContent='Séance enregistrée.';
+  }catch(err){$('msg').textContent="Enregistrement impossible. Réessaie."}
+  $('save').disabled=false};
+(async()=>{
+  render();
+  try{
+    const db=window.claude&&await window.claude.use('db'),user=db&&await window.claude.use('user'),uid=user&&await user.id();
+    if(uid){col=db.collection('data/users/'+uid);
+      col.onSnapshot(s=>{items=s.docs.map(d=>({id:d.id,...d.data()}));render();ready($('msg').textContent==='Chargement…'?'':$('msg').textContent)},
+        ()=>{$('msg').textContent='Impossible de charger tes séances. Rouvre la page.'});
+      return}
+  }catch(e){}
+  try{items=JSON.parse(localStorage.getItem('seances'))||[]}catch(e){}
+  render();ready('Séances gardées sur ce téléphone seulement.');
+})();
+</script>
+
+</body>
+</html>
